@@ -1,5 +1,7 @@
 # majorproject
 
+[日本語版 README](./README.ja.md)
+
 A new Flutter project.
 
 ## Getting Started
