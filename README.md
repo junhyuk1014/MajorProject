@@ -1,5 +1,7 @@
 # キャッチメモリー（Catch Memory）
 
+> 本READMEは日本語版です。ご確認のほどよろしくお願いいたします。
+
 [English original](./README.en.md)
 
 ユーザーの記憶度に応じて復習間隔を調整する、Flutter製の学習・記憶支援アプリです。
