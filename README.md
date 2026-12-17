@@ -1,18 +1,115 @@
-# majorproject
+# キャッチメモリー（Catch Memory）
 
-[日本語版 README](./README.ja.md)
+[日本語版 README](./README.ja.md) | [English original](./README.en.md)
 
-A new Flutter project.
+ユーザーの記憶度に応じて復習間隔を調整する、Flutter製の学習・記憶支援アプリです。
 
-## Getting Started
+> ※ 本リポジトリは開発当時の成果物を紹介するものです。外部APIやクラウドサービスの稼働状況によっては、現在そのまま動作しない場合があります。
 
-This project is a starting point for a Flutter application.
+**大学の専攻深化プロジェクト（2025年）／3名チーム**
 
-A few resources to get you started if this is your first Flutter project:
+## デモ動画
 
-- [Lab: Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Cookbook: Useful Flutter samples](https://docs.flutter.dev/cookbook)
+[▶ 全機能のデモ動画を見る（YouTube）](https://youtu.be/5RVo82mmCXs)
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+## 開発背景・目的
+
+一般的なリマインダーは、ユーザーが内容をどの程度覚えているかにかかわらず、設定された時刻に通知を送ります。そこで、エビングハウスの忘却曲線と間隔反復（Spaced Repetition）の考え方を取り入れ、記憶状態に応じて復習のタイミングを調整できる仕組みを開発しました。
+
+メモやGoogle Calendarの予定を一元管理し、必要な情報を効率的に復習できることを目指しています。
+
+## 主な機能
+
+- メモの作成・閲覧・編集・削除および画像添付
+- Googleアカウント認証とGoogle Calendar APIによる予定の連携
+- メモ・予定を共通の復習対象として管理
+- 記憶度に応じた復習間隔の計算とローカル通知の再予約
+- 通知またはアプリ画面からの記憶度フィードバック
+- 記憶傾向、復習状況などの統計の可視化
+
+## 使用技術
+
+| 分類 | 技術 |
+| --- | --- |
+| モバイル開発 | Flutter、Dart |
+| 外部API・認証 | Google Calendar API、Google Sign-In |
+| データ保存 | SharedPreferences、JSON、ローカルファイル |
+| 通知 | flutter_local_notifications、timezone、flutter_timezone |
+| UI・可視化 | table_calendar、fl_chart |
+| バージョン管理 | Git、GitHub |
+
+## システム構成
+
+```mermaid
+flowchart TD
+    M["メモの登録"] --> I["共通の復習データ（MemoryItem）"]
+    G["Google Calendar API"] --> I
+    I --> S["復習時刻の計算"]
+    S --> N["ローカル通知"]
+    N --> F["記憶度フィードバック"]
+    F --> S
+    F --> T["統計画面"]
+```
+
+## 復習アルゴリズム
+
+SM-2を参考に、復習対象ごとに難易度係数（EF）、復習間隔、反復回数、次回復習時刻を管理します。
+
+- ユーザーが入力した記憶度スコア（0〜5）に応じてEFを更新し、下限を1.3に設定します。
+- スコアが3以上の場合は、従来の間隔と更新後のEFを用いて次回の復習間隔を計算します。
+- スコアが3未満の場合は、間隔を短くし、早めに再復習できるようにします。
+- ユーザー全体の記憶傾向を表すGlobal EFを管理し、新しい項目の初期EFに活用します。
+
+算出した復習時刻に合わせて通知を再予約します。報告書では日単位で設計していますが、現在のmainブランチの実装では間隔を10秒単位に換算しています。
+
+## 担当範囲 — イ・ジュンヒョク（チームリーダー）
+
+- チーム内の進捗管理・役割分担および実装の調整
+- SM-2アルゴリズムの調査とアプリの仕様に合わせた調整への参加
+- 記憶度フィードバックに基づく復習間隔の計算・通知再予約処理の実装への参加
+- Flutterによるメモ、カレンダー、統計画面の開発
+- Google Calendar APIの認証・予定取得・アプリ内連携の実装
+- メモのCRUD、ローカルデータ保存、画像添付、復習状態のUI連携
+- 日時変換や予定削除後の画面更新に関する不具合の修正
+
+## 工夫した点・課題解決
+
+### SM-2アルゴリズムの調整と復習間隔の個人化
+
+既存のSM-2をそのまま適用するのではなく、暗記カードだけでなく日常のメモや予定も復習するという本アプリの用途を踏まえ、チームで復習間隔の調整方法を検討しました。
+
+| 比較項目 | 基本的なSM-2 | 本アプリでの調整 |
+| --- | --- | --- |
+| 初期EF | 2.5 | Global EF（初期値2.0） |
+| 記憶できた場合 | 初回1日、2回目6日、その後はEFに基づき延長 | 初回1単位、その後は前回の間隔に更新後のEFを掛けて延長 |
+| 記憶が不十分な場合 | 反復を最初からやり直す | 反復回数を維持し、前回の間隔を半分に短縮（最小1単位） |
+| ユーザー全体の記憶傾向 | 項目ごとのEFを管理 | 項目ごとのEFに加え、Global EFを管理 |
+
+特に、記憶できなかった際に学習履歴を一律にリセットするのではなく、それまでの復習状況を保持しつつ間隔を短縮することで、より早い再復習につなげる設計としました。
+
+また、新しい項目にはユーザー全体の記憶傾向を反映したGlobal EFを初期値として設定します。一度の評価で全体の値が急変しないよう、各項目の更新後のEFを5%ずつ反映する指数移動平均を採用しました。
+
+```text
+GlobalEF_new = max(1.3, 0.95 × GlobalEF_old + 0.05 × ItemEF)
+```
+
+これらの工夫により、個々の項目の記憶状態とユーザー全体の傾向の両方を考慮した復習を目指しました。
+
+参考：[SM-2の原典](https://super-memory.org/english/ol/sm2.htm) ／ 実装：[FeedbackModule](./lib/feedback_module.dart)、[UserProfile](./lib/user_profile.dart)
+
+### メモと予定の復習フローの統合
+
+データの種類が異なるメモとカレンダー予定を共通の復習モデルで扱い、同じフィードバック機能から利用できるようにしました。
+
+### Google Calendarとのデータ同期
+
+UTCで取得した予定時刻のローカル時刻への変換を修正しました。また、予定削除後に再取得によって削除済みの項目が表示される問題に対し、ローカルデータと画面状態を更新する処理へ改善しました。
+
+### 通知とアプリ画面の連携
+
+通知を見逃した場合でも、アプリ内から復習フィードバックを入力できるようにし、利用状況に応じた操作経路を用意しました。
+
+## リンク
+
+- [GitHubリポジトリ](https://github.com/junhyuk1014/MajorProject)
+- [デモ動画（YouTube）](https://youtu.be/5RVo82mmCXs)
